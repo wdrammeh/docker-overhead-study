@@ -357,6 +357,7 @@ ENV_CMDS = [
     ("image id", "docker image inspect %s --format '{{.Id}}'" % IMAGE),
     ("docker nat rules", "iptables -t nat -S 2>/dev/null | head -n 40"),
     ("load average", "cat /proc/loadavg"),
+    ("top cpu processes", "ps aux --sort=-%cpu | head -n 15"),
 ]
 
 

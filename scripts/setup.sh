@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup for a fresh Ubuntu 24.04 droplet. Run as root: bash scripts/setup.sh
+# One-time setup for a fresh Ubuntu 24.04 VPS. Run as root: bash scripts/setup.sh
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then
@@ -8,7 +8,7 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 
-# A fresh droplet often runs cloud-init / unattended-upgrades at first boot, which
+# A fresh VPS often runs cloud-init / unattended-upgrades at first boot, which
 # holds the apt/dpkg locks. Make apt wait for dpkg locks (also covers the Docker
 # install script's own apt calls) and retry commands that still hit a lock.
 echo 'DPkg::Lock::Timeout "300";' > /etc/apt/apt.conf.d/99-lock-timeout
