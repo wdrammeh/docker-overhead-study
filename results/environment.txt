@@ -1,0 +1,204 @@
+# target host: 10.11.4.17 | server cpu: 0 | client cpu: 1
+
+## date -u
+$ date -u
+Wed Dec  9 10:35:59 PM UTC 2026
+
+## uname -a
+$ uname -a
+Linux VM-4-17-ubuntu 6.8.0-138-generic #138-Ubuntu SMP PREEMPT_DYNAMIC Fri Jul 31 22:41:49 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+
+## os-release
+$ lsb_release -ds
+Ubuntu 24.04.4 LTS
+
+## lscpu
+$ lscpu
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           52 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  2
+On-line CPU(s) list:                     0,1
+Vendor ID:                               AuthenticAMD
+BIOS Vendor ID:                          Smdbmds
+Model name:                              AMD EPYC 9754 128-Core Processor
+BIOS Model name:                         3.0  CPU @ 2.0GHz
+BIOS CPU family:                         1
+CPU family:                              25
+Model:                                   160
+Thread(s) per core:                      2
+Core(s) per socket:                      1
+Socket(s):                               1
+Stepping:                                2
+BogoMIPS:                                4500.04
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm rep_good nopl cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext perfctr_core ibpb vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 avx512_bf16 clzero xsaveerptr wbnoinvd arat avx512vbmi umip avx512_vbmi2 vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid fsrm
+Hypervisor vendor:                       KVM
+Virtualization type:                     full
+L1d cache:                               32 KiB (1 instance)
+L1i cache:                               32 KiB (1 instance)
+L2 cache:                                1 MiB (1 instance)
+L3 cache:                                16 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0,1
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Vulnerable
+Vulnerability Spec store bypass:         Vulnerable
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Retpolines; IBPB conditional; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Vulnerable: Clear CPU buffers attempted, no microcode
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+
+## nproc
+$ nproc
+2
+
+## memory
+$ free -m
+total        used        free      shared  buff/cache   available
+Mem:            1935         550         673           2         892        1385
+Swap:           1987           0        1987
+
+## virtualization
+$ systemd-detect-virt
+kvm
+
+## clocksource
+$ cat /sys/devices/system/clocksource/clocksource0/current_clocksource
+kvm-clock
+
+## docker version
+$ docker version
+Client: Docker Engine - Community
+ Version:           29.10.1
+ API version:       1.57
+ Go version:        go1.27.4
+ Git commit:        c48360f
+ Built:             Tue Nov 24 19:44:17 2026
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server: Docker Engine - Community
+ Engine:
+  Version:          29.10.1
+  API version:      1.57 (minimum version 1.40)
+  Go version:       go1.27.4
+  Git commit:       54cd494
+  Built:            Tue Nov 24 19:44:40 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          v2.4.2
+  GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+ runc:
+  Version:          1.5.3
+  GitCommit:        v1.5.3-0-g46365c62
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
+
+## docker info (selected)
+$ docker info --format 'storage driver: {{.Driver}} | cgroup: {{.CgroupVersion}} | runtime: {{.DefaultRuntime}}'
+storage driver: overlayfs | cgroup: 2 | runtime: runc
+
+## docker daemon.json
+$ cat /etc/docker/daemon.json 2>/dev/null || echo 'none (defaults)'
+none (defaults)
+
+## go version
+$ PATH=$PATH:/snap/bin go version
+go version go1.27.4 linux/amd64
+
+## wrk version
+$ wrk --version
+wrk debian/4.1.0-4build2 [epoll] Copyright (C) 2012 Will Glozer
+Usage: wrk <options> <url>                            
+  Options:                                            
+    -c, --connections <N>  Connections to keep open   
+    -d, --duration    <T>  Duration of test           
+    -t, --threads     <N>  Number of threads to use   
+                                                      
+    -s, --script      <S>  Load Lua script file       
+    -H, --header      <H>  Add header to request      
+        --latency          Print latency statistics   
+        --timeout     <T>  Socket/request timeout     
+    -v, --version          Print version details      
+                                                      
+  Numeric arguments may include a SI unit (1k, 1M, 1G)
+  Time arguments may include a time unit (2s, 2m, 2h)
+
+## python
+$ python3 --version
+Python 3.12.3
+
+## sysctl
+$ sysctl net.ipv4.ip_local_port_range net.ipv4.tcp_tw_reuse net.ipv4.ip_forward net.core.somaxconn
+net.ipv4.ip_local_port_range = 10000	65535
+net.ipv4.tcp_tw_reuse = 1
+net.ipv4.ip_forward = 1
+net.core.somaxconn = 4096
+
+## addresses
+$ ip -4 addr
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP group default qlen 1000
+    altname enp0s5
+    altname ens5
+    inet 10.11.4.17/22 metric 100 brd 10.11.7.255 scope global eth0
+       valid_lft forever preferred_lft forever
+3: docker0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc noqueue state DOWN group default 
+    inet 172.17.0.1/16 brd 172.17.255.255 scope global docker0
+       valid_lft forever preferred_lft forever
+
+## binary sha256
+$ sha256sum /home/ubuntu/docker-overhead-study/bin/api
+0058e143b0ad3b371bac6df3b52b26bddf5ab5f15a7dc50de2609926551a5c1f  /home/ubuntu/docker-overhead-study/bin/api
+
+## image id
+$ docker image inspect dockerbench-api:latest --format '{{.Id}}'
+sha256:796e6d58595c5f2664716f07e375646232d14c9bea85a1524dfe67e53cb09ece
+
+## docker nat rules
+$ iptables -t nat -S 2>/dev/null | head -n 40
+-P PREROUTING ACCEPT
+-P INPUT ACCEPT
+-P OUTPUT ACCEPT
+-P POSTROUTING ACCEPT
+-N DOCKER
+-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER
+-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER
+-A POSTROUTING -s 172.17.0.0/16 ! -o docker0 -j MASQUERADE
+
+## load average
+$ cat /proc/loadavg
+0.04 0.12 0.14 1/204 23736
+
+## top cpu processes
+$ ps aux --sort=-%cpu | head -n 15
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root       23596  4.0  0.7  22532 15840 pts/1    S+   06:35   0:00 python3 bench/bench.py env
+root        1611  1.4  5.4 1009148 107792 ?      Sl   05:46   0:43 /usr/local/qcloud/YunJing/YDEyes/YDService
+root        1499  0.9  1.3 640228 27044 ?        Sl   05:46   0:29 barad_agent
+root       17662  0.3  2.2 1854848 44752 ?       Ssl  06:19   0:03 /snap/snapd/current/usr/lib/snapd/snapd
+root           1  0.1  0.7  22768 14068 ?        Ss   05:45   0:03 /usr/lib/systemd/systemd --system --deserialize=65 showopts
+root       16906  0.1  5.0 2028344 99444 ?       Ssl  06:19   0:01 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+root       16737  0.1  2.3 1822840 46796 ?       Ssl  06:19   0:01 /usr/bin/containerd
+root        1498  0.0  0.6  47576 12432 ?        S    05:46   0:02 barad_agent
+ubuntu      7535  0.0  0.3  15124  7188 ?        S    06:09   0:01 sshd: ubuntu@pts/0
+root        9926  0.0  0.0      0     0 ?        I    06:18   0:00 [kworker/u4:4-events_power_efficient]
+root        1601  0.0  0.8 1313812 16520 ?       Sl   05:46   0:00 /usr/local/qcloud/YunJing/YDLive/YDLive
+root       15654  0.0  0.4  29608  8368 ?        Ss   06:18   0:00 /usr/lib/systemd/systemd-udevd
+root       15655  0.0  0.0      0     0 ?        I    06:18   0:00 [kworker/0:3-cgroup_free]
+message+     876  0.0  0.2   9932  5748 ?        Ss   05:45   0:00 @dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
