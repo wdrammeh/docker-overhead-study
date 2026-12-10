@@ -210,9 +210,106 @@ Outputs, in `results/`:
 
 The script also prints how many runs were dropped (non-2xx) or flagged (socket errors) and the mean CPU steal. Report both.
 
+### Step 8a: Extra environment facts (read-only, about 2 minutes)
+
+These facts are needed for the paper's Method section. The commands only read system files, so they cannot disturb your existing setup or results. Run them as root on the VPS, in the project folder (the one containing `bin/` and `results/`):
+
+```bash
+cd ~/docker-overhead-study        # non-root login: /home/YOUR_USER/docker-overhead-study
+{
+  echo "## cpu0 thread siblings";  cat /sys/devices/system/cpu/cpu0/topology/thread_siblings_list
+  echo "## cpu1 thread siblings";  cat /sys/devices/system/cpu/cpu1/topology/thread_siblings_list
+  echo "## lscpu -e";              lscpu -e
+  echo "## block devices";         lsblk -d -o NAME,ROTA,SIZE,MODEL,TRAN
+} | tee environment_extra.txt
+```
+
+How to read the output:
+
+- If `cpu0 thread siblings` prints `0,1` or `0-1`, the two vCPUs are hyperthreads of one core as the guest sees it, so the server and `wrk` share one core's execution resources. If it prints only `0`, they are separate cores.
+- `ROTA` = 0 means a non-rotational disk (SSD). The disk type matters for the cold-start numbers.
+
+The file is saved as `environment_extra.txt` in the project folder, not in `results/`, so Step 8b does not move it.
+
+### Step 8b: Replication run (about 25-30 minutes)
+
+**Purpose.** CPU steal read 0 in every run, which does not prove the host was quiet. A small repeat at a different time of day shows whether the conclusions are stable. This is a stability check (3 load repetitions and 10 startup repetitions), not a second full dataset.
+
+**Before you start:**
+
+1. **Pick a different time of day.** Compare `date -u` with the timestamps of run 1 (`head -n 2 results/load.csv | cut -d, -f1-3`) and start at least about 8 hours away from that window.
+2. **Confirm the setup is unchanged:**
+
+   ```bash
+   sysctl net.ipv4.ip_local_port_range net.ipv4.tcp_tw_reuse   # expect 10000 65535 and 1
+   sha256sum bin/api                                            # must match "binary sha256" in results/environment.txt
+   grep -A2 "binary sha256" results/environment.txt
+   docker ps                                                    # must be empty
+   ss -ltn | grep 8080                                          # must print nothing
+   uptime                                                       # 1-minute load average < 0.10
+   ```
+
+   If the VPS rebooted, rerun `bash scripts/setup.sh` first. If the hashes differ, stop: the binary changed and the runs are not comparable.
+
+**Run it** (in `tmux`, as before):
+
+```bash
+tmux new -s bench2
+cd ~/docker-overhead-study
+mv results results_run1                       # keeps run 1 untouched; the harness creates a fresh results/
+python3 bench/bench.py --seed 43 load --reps 3        # 36 runs, about 23 minutes
+python3 bench/bench.py --seed 43 startup --reps 10    # 60 measurements, a few minutes
+# detach: Ctrl-b then d       re-attach: tmux attach -t bench2
+```
+
+Notes:
+
+- Do **not** add `--append`, and do not run the two commands at the same time.
+- Seed 43 gives a different randomized run order than run 1 (seed 42).
+- The harness captures a fresh `results/environment.txt` at the start of run 2, which records the conditions and background processes at that time.
+- If run 2 is interrupted, do not resume: delete the new `results/` folder (`rm -r results`) and start again. Never delete `results_run1/`.
+
+### Step 8c: Compare run 2 with run 1
+
+On your laptop, keep run 1 under the name `results_run1` and copy run 2 next to it:
+
+```bash
+# if your laptop folder from Step 8 is still called "results", rename it first:
+mv results results_run1
+scp -r YOUR_USER@VPS_IP:~/docker-overhead-study/results ./results_run2
+python3 analyze.py results_run2        # run 1 was analyzed in Step 8
+```
+
+Then print the side-by-side comparison:
+
+```bash
+python3 - <<'EOF'
+import pandas as pd
+pd.set_option("display.width", 220)
+for name, keys in (("overhead_load.csv", ["endpoint", "conn", "mode", "metric"]),
+                   ("overhead_startup.csv", ["state", "mode", "metric"])):
+    a = pd.read_csv(f"results_run1/{name}")
+    b = pd.read_csv(f"results_run2/{name}")
+    m = a.merge(b, on=keys, suffixes=("_run1", "_run2"))
+    m["diff_pts"] = m.pct_diff_run2 - m.pct_diff_run1
+    m["run2_in_run1_ci"] = (m.pct_diff_run2 >= m.ci95_lo_run1) & (m.pct_diff_run2 <= m.ci95_hi_run1)
+    cols = keys + ["native_mean_run1", "native_mean_run2", "pct_diff_run1", "pct_diff_run2", "diff_pts", "run2_in_run1_ci"]
+    print(name)
+    print(m[cols].round(2).to_string(index=False))
+    print()
+EOF
+```
+
+How to read it:
+
+- `diff_pts` is the change, in percentage points, of the overhead versus native between the two runs. `run2_in_run1_ci` says whether run 2's overhead falls inside run 1's 95% interval. Run 2 has only 3 repetitions, so a few `False` rows among many are expected: look at the pattern, not single rows.
+- Compare `native_mean_run1` and `native_mean_run2` for `rps`. If the native level moved by more than about 5%, the machine itself ran faster or slower at that time (a possible noisy-neighbour effect). Report it, and judge overhead by the percentages.
+- **The runs are stable if the headline conclusions hold in run 2:** bridge slower than native by a similar amount, host within ±5% on keep-alive throughput, and Docker startup far above native. Report any conclusion that does not replicate.
+- **Do not merge the two runs into one CSV.** Report run 2 as a replication check next to run 1.
+
 ### Step 9: Archive for reproducibility
 
-Keep `results/environment.txt` (kernel, Docker/Go/wrk versions, CPU model, sysctls, binary hash, image ID) and the raw CSVs. Publish them with the code (GitHub plus a Zenodo DOI is the easy route).
+Keep both result folders (`results_run1/` for the full run and `results/` for the replication run) with their `environment.txt` files (kernel, Docker/Go/wrk versions, CPU model, sysctls, binary hash, image ID), the raw CSVs, and `environment_extra.txt` from Step 8a. Publish them with the code (GitHub plus a Zenodo DOI is the easy route).
 
 **Make sure auto-renew is off** in the Flaz dashboard, and let the plan lapse (or cancel it, if Flaz allows) once your results are archived. The plan is billed monthly, so there is no hourly shut-off.
 
