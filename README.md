@@ -1,4 +1,4 @@
-# Quantifying Docker network and startup overhead for a small REST API on a low-resource VPS: bridge vs. host vs. native
+# Quantifying Docker Network and Startup Overhead for a Small REST API on a Low-Resource VPS: bridge vs. host vs. native
 
 A reproducible experiment. A small Go REST API is benchmarked in three deployment modes on one VPS (Flaz Cloud, Tencent Cloud Lighthouse plan `VPS-A-ID`, Jakarta; 2 vCPU, 2 GB RAM, 40 GB SSD, Ubuntu 24.04):
 
